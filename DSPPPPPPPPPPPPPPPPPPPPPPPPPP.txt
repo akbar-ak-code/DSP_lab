@@ -1,0 +1,1322 @@
+****************************Linear Convolution******************************
+clc;
+clear;
+close all;
+n = 0:2;
+x = (0.1).^n;
+h = (-0.2).^n;
+M = length(x);
+N = length(h);
+L = M + N - 1;
+y = zeros(1,L);
+for i = 1:M
+    for j = 1:N
+        y(i+j-1) = y(i+j-1) + x(i)*h(j);
+    end
+end
+figure;
+subplot(3,1,1)
+stem(0:M-1, abs(x), 'filled')
+set(gca,'YScale','log')
+title('Input Sequence')
+xlabel('n')
+ylabel('|x(n)|')
+grid on
+subplot(3,1,2)
+stem(0:N-1, abs(h), 'filled')
+set(gca,'YScale','log')
+title('Impulse Response')
+xlabel('n')
+ylabel('|h(n)|')
+grid on
+subplot(3,1,3)
+stem(0:L-1, abs(y), 'filled')
+set(gca,'YScale','log')
+title('Linear Convolution')
+xlabel('n')
+ylabel('|y(n)|')
+grid on
+
+********************************Circular convolution*************************************************
+n=0:2;
+x=(0.1).^n;
+h=(-0.2).^n;
+%cirular conv
+N=length(x);
+y=zeros(1,N);
+for i=1:N
+    s=0;
+    for j=1:N
+        index=mod(i-j,N)+1;
+        s=s+x(j)*h(index);
+    end
+    y(i)=s;
+end
+figure(1)
+stem(0:N-1,abs(y),"filled","LineWidth",1.5);
+xlabel("n");
+ylabel("|y(n)|");
+set(gca,"YScale","log");
+ylim([1e-3 2]);
+title("Circular conv");
+grid on;
+
+***************************************EXP 2-> FFT*****************************
+clc; clear; close all;
+A=1;
+f0=127;
+phi=03*pi/180;
+Fplot=20000;
+T=5/f0;
+t=0:1/Fplot:T;
+x=A*sin(2*pi*f0*t+phi);
+figure(1)
+plot(t,x,'b','LineWidth',1.5);
+grid on;
+xlabel("Time (s)");
+ylabel("Amplitude");
+title("Original Sinusoidal Signal");
+ylim([-1.2,1.2]);
+
+Fs_N=2*f0;
+Nsample=256;
+n=0:Nsample-1;
+t_n=n/Fs_N;
+x_n=A*sin(2*pi*f0*t_n+phi);
+figure(2)
+stem(t_n,x_n,"filled");
+xlim([0 5/f0]);
+grid on;
+xlabel("Time (s)");
+ylabel("Amplitude");
+title("Sampled Signal at Nyquist Rate (Fs = 2*f0)");
+
+Fs_10=10*f0;
+n=0:Nsample-1;
+t_10=n/Fs_10;
+x_10=A*sin(2*pi*f0*t_10+phi);
+figure(3)
+stem(t_10,x_10,"filled");
+grid on;
+xlabel("Time (s)");
+ylabel("Amplitude");
+title("Sampled Signal at Oversampled Rate (Fs = 10*f0)");
+xlim([0 5/f0]);
+
+Fs=3072;
+N=512;
+n=0:N-1;
+t_n=n/Fs;
+x=A*sin(2*pi*f0*t_n+phi);
+X=fft(x,N);
+Xshift=[X(N/2+1:N),X(1:N/2)];
+Xmag=abs(Xshift)/N;
+f=(-N/2:N/2-1)*(Fs/N);
+
+figure(4)
+stem(f,Xmag,"filled");
+xlabel('Frequency (Hz)');
+ylabel('Normalized Magnitude |X(f)|/N');
+xlim([-500 500]);
+title("Centered FFT Magnitude Spectrum");
+
+******************************** EXP 3 -> autocorrelation ,PSD , cross correlation***************************
+A = 1;
+f0 = 127e3;
+Fs = 2540e3;
+phi = 3*pi/180;
+N = 256;
+n = 0:N-1;
+t = n/Fs;
+x = A*sin(2*pi*f0*t + phi);
+figure(1)
+stem(t, x, "filled");
+xlabel("Time (s)");
+xlim([0 2/1e5]);
+ylabel("Amplitude");
+title("Original Sinusoid");
+grid on;
+
+[Rxx, lags] = xcorr(x, x, 'biased');
+tau = lags/Fs;
+figure(2);
+plot(tau*1e6, Rxx, 'b', 'LineWidth', 1.5);
+xlabel("Lag (\mus)");
+ylabel("Amplitude");
+title("Autocorrelation of Original Signal");
+xlim([-30 30]);
+grid on;
+
+N_r = length(Rxx);
+N_fft = 2^ceil(log2(N_r));
+PSD = fft(Rxx, N_fft);
+PSD = abs(PSD);
+PSD = fftshift(PSD);
+f_axis = (-(N_fft/2):(N_fft/2)-1) * (Fs / N_fft);
+figure(3)
+plot(f_axis/1e3, PSD, 'r', 'LineWidth', 1.5);
+xlabel("Frequency (kHz)");
+ylabel("PSD (Magnitude)");
+title("PSD of Original Signal");
+grid on;
+
+% noise generation
+noise_variance = 0.5;
+noise = sqrt(noise_variance) * randn(1, N);
+x_noise = x + noise;
+figure(4)
+plot(t*1e3, x_noise, "r", "LineWidth", 1);
+xlabel("Time (ms)");
+ylabel("Amplitude");
+title("Noisy Signal");
+xlim([0 0.06]);
+grid on;
+
+[Rxx_noisy, lag_noisy] = xcorr(x_noise, x_noise, 'biased');
+tau_noisy = lag_noisy/Fs;
+figure(5)
+plot(tau_noisy*1e6, Rxx_noisy, 'r', 'LineWidth', 1.5);
+xlabel("Lag (\mus)");
+ylabel("Amplitude");
+title("Autocorrelation of Noisy Signal");
+grid on;
+
+PSD_noisy = fft(Rxx_noisy, N_fft);
+PSD_noisy = abs(PSD_noisy);
+PSD_noisy = fftshift(PSD_noisy);
+figure(6);
+plot(f_axis/1e3, PSD_noisy, 'r', 'LineWidth', 1.5);
+xlabel("Frequency (kHz)");
+ylabel("PSD (Magnitude)");
+title("PSD of Noisy Signal");
+grid on;
+
+% Cross-Correlation of Clean and Noisy Signal
+[Rxy, lags_xy] = xcorr(x, x_noise, 'biased');
+tau_xy = lags_xy / Fs;
+
+figure(7);
+plot(tau_xy * 1e6, Rxy, 'b', 'LineWidth', 1.5);
+grid on;
+title('Cross-Correlation of Clean and Noisy Signal');
+xlabel('Lag (\mus)');
+ylabel('Amplitude');
+xlim([-30 30]);
+
+************************************EXP 4-> Butterworth LPF design************************************* 
+clc;
+clear;
+close all;
+
+% 1. Given Specifications
+Amax = 0.8;
+Amin = 0.1;
+wp = pi/3; % Digital passband frequency (rad/sample)
+ws = pi/2; % Digital stopband frequency (rad/sample)
+
+% 2. Calculate Filter Order and Cutoff (Manual buttord)
+% Pre-warp digital frequencies to analog frequencies (assuming Ts = 2)
+Omega_p = 2 * tan(wp/2);
+Omega_s = 2 * tan(ws/2);
+
+num = sqrt(((1/Amin^2) - 1) / ((1/Amax^2) - 1));
+den = Omega_s / Omega_p;
+N_exact = log10(num) / log10(den);
+N = ceil(N_exact); % Round up to nearest integer
+
+Omega_c = Omega_p / (((1/Amax^2) - 1)^(1/(2*N)));
+
+Wn = wp/pi;
+
+% Display calculated parameters to the command window
+fprintf('--- Calculated Filter Parameters ---\n');
+fprintf("Calculated order N= %.4f and Final order N=%d \n",N_exact,N);
+fprintf('Analog Cutoff (Omega_c): %.4f rad/s\n', Omega_c);
+
+[zeros_z, poles_z, K] = butter(N, Wn, 'low');
+
+num_points=1024;
+[b, a] = zp2tf(zeros_z, poles_z, K);
+[H, w] = freqz(b, a, num_points);
+mag_linear=abs(H);
+phase_deg=angle(H)*(180/pi);
+
+figure('Name', 'Butterworth Validation', 'Position', [150, 100, 500, 500]);
+subplot(2,1,1);
+plot(w/pi,mag_linear,'b',"LineWidth",1.5);
+hold on;
+plot(wp/pi, Amax, 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
+plot(ws/pi, Amin, 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
+title(['Butterworth Low-Pass Filter Magnitude Response (N = ', num2str(N), ')']);
+xlabel('Normalized Frequency (\times \pi rad/sample)');
+ylabel('Magnitude (Linear)');
+xlim([0 1]);
+ylim([0 1.1]);
+
+subplot(2,1,2);
+plot(w/pi, phase_deg, 'g', 'LineWidth', 1.5);
+grid on;
+title('Butterworth Phase Response');
+xlabel('Normalized Frequency (\times \pi rad/sample)');
+ylabel('Phase (Degrees)');
+xlim([0 1]);
+
+*******************************EXP-5-> Chebyshev LPF*******************************************
+clc;
+clear;
+close all;
+
+% 1. Given Specifications
+A1 = 0.8;                   % Passband gain (linear)
+A2 = 0.1;                   % Stopband gain (linear)
+w1 = pi/3;                  % Digital passband frequency (rad/sample)
+w2 = pi/2;                  % Digital stopband frequency (rad/sample)
+T = 1;                      % Sampling period
+
+% Convert linear specs to dB attenuation for built-in cheb1ord/cheby1
+Rp = -20 * log10(A1);       % Passband ripple (dB) ~ 1.9382 dB
+Rs = -20 * log10(A2);       % Stopband attenuation (dB) = 20 dB
+
+% 2. Analog Chebyshev Type I Filter Design (Impulse Invariance)
+Omega1 = w1 / T;
+Omega2 = w2 / T;
+epsilon = sqrt((1 / A1^2) - 1);
+
+num_cosh = acosh((1 / epsilon) * sqrt((1 / A2^2) - 1));
+den_cosh = acosh(Omega2 / Omega1);
+N_exact = num_cosh / den_cosh;
+
+N = ceil(N_exact); % Round up to nearest integer (N = 4)
+% N = 40;
+
+% Calculate Analog Cutoff Frequency (Omega_c)
+Omega_c = Omega1 / (epsilon^2)^(1 / (2*N));
+
+fprintf('--- Chebyshev Impulse Invariant Parameters ---\n');
+fprintf('Epsilon: %.4f\n', epsilon);
+fprintf('Exact Order: %.4f -> Rounded N: %d\n', N_exact, N);
+fprintf('Analog Cutoff (Omega_c): %.4f rad/s\n', Omega_c);
+
+% 3. Map to Digital Domain using Built-in Functions
+[b_a, a_a] = cheby1(N, Rp, Omega_c, 'low', 's');    % Analog Chebyshev Type I
+[b_d, a_d] = impinvar(b_a, a_a, 1/T);               % Impulse Invariance
+
+% 4. Calculate Frequency Response using Built-in freqz
+num_points = 1024;
+[H, w] = freqz(b_d, a_d, num_points);
+mag_linear = abs(H);
+phase_deg = angle(H) * (180 / pi);
+
+% 5. Validation Plotting
+figure('Name', 'Chebyshev Impulse Invariance Validation', 'Position', [150, 100, 700, 700]);
+
+% --- Subplot 1: Linear Magnitude Response ---
+subplot(2,1,1);
+plot(w/pi, mag_linear, 'b', 'LineWidth', 1.5);
+hold on;
+grid on;
+
+% Add validation markers
+plot(w1/pi, A1, 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
+plot(w2/pi, A2, 'ro', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
+
+% Formatting for Magnitude
+title(['Chebyshev Type I Low-Pass Filter (N = ', num2str(N), ')']);
+xlabel('Normalized Frequency (\times \pi rad/sample)');
+ylabel('Magnitude (Linear)');
+xlim([0 1]);
+ylim([0 1.1]);
+yline(A1, 'k--', 'A_1 = 0.8');
+yline(A2, 'k--', 'A_2 = 0.1');
+xline(w1/pi, 'k--', '\omega_1 = \pi/3');
+xline(w2/pi, 'k--', '\omega_2 = \pi/2');
+legend('Filter Response', 'Spec Validation Points', 'Location', 'northeast');
+
+% --- Subplot 2: Phase Response ---
+subplot(2,1,2);
+plot(w/pi, phase_deg, 'g', 'LineWidth', 1.5);
+grid on;
+title('Chebyshev Phase Response');
+xlabel('Normalized Frequency (\times \pi rad/sample)');
+ylabel('Phase (Degrees)');
+xlim([0 1]);
+
+****************************EXP-6->Rectangular, Hamming, and Kaiser Windows**************************
+clc;
+clear;
+close all;
+
+% 1. Filter Specifications
+Fs = 8000;
+fc = 1000;
+N = 40;
+beta = 4;
+
+wc = 2 * pi * (fc / Fs);
+alpha = (N - 1) / 2;
+n = 0:(N-1);
+
+% 2. Ideal Impulse Response
+hd = zeros(1, N);
+for i = 1:N
+    if n(i) == alpha
+        hd(i) = wc / pi;
+    else
+        hd(i) = sin(wc * (n(i) - alpha)) / (pi * (n(i) - alpha));
+    end
+end
+
+% 3. Window Functions (Built-in)
+w_rect = rectwin(N).';
+w_hamm = hamming(N).';
+w_kais = kaiser(N, beta).';
+
+% 4. Apply Windows
+h_rect = hd .* w_rect;
+h_hamm = hd .* w_hamm;
+h_kais = hd .* w_kais;
+
+% 5. Frequency Responses (Built-in freqz)
+num_points = 1024;
+[H_rect, w_axis] = freqz(h_rect, 1, num_points);
+[H_hamm, ~]      = freqz(h_hamm, 1, num_points);
+[H_kais, ~]      = freqz(h_kais, 1, num_points);
+
+mag_rect   = 20 * log10(abs(H_rect) + eps);
+mag_hamm   = 20 * log10(abs(H_hamm) + eps);
+mag_kais   = 20 * log10(abs(H_kais) + eps);
+
+phase_rect = angle(H_rect) * (180 / pi);
+phase_hamm = angle(H_hamm) * (180 / pi);
+phase_kais = angle(H_kais) * (180 / pi);
+
+f_axis = (w_axis / pi) * (Fs / 2);
+
+% 6. Test Signal & Filtering (Built-in conv)
+t = 0:(1/Fs):0.05;
+x_test = sin(2*pi*200*t) + 0.5*sin(2*pi*2500*t);
+
+y_rect = conv(x_test, h_rect);
+y_hamm = conv(x_test, h_hamm);
+y_kais = conv(x_test, h_kais);
+t_filtered = (0:(length(y_rect)-1)) / Fs;
+
+%   FIGURE 1 — Rectangular Window (all plots)
+
+figure('Name', 'Rectangular Window', 'Position', [50, 50, 900, 700]);
+
+subplot(3,2,1);
+plot(n, w_rect, 'b', 'LineWidth', 1.5);
+grid on;
+title('Rectangular — Window Shape');
+xlabel('Sample n'); ylabel('Amplitude');
+ylim([0 1.2]);
+
+subplot(3,2,2);
+stem(n, h_rect, 'b', 'LineWidth', 1.2, 'MarkerSize', 4);
+grid on;
+title('Rectangular — Impulse Response h[n]');
+xlabel('Sample n'); ylabel('Amplitude');
+
+subplot(3,2,3);
+plot(f_axis, mag_rect, 'b', 'LineWidth', 1.5);
+grid on;
+title('Rectangular — Magnitude Response');
+xlabel('Frequency (Hz)'); ylabel('Magnitude (dB)');
+xlim([0 Fs/2]); ylim([-80 5]);
+xline(fc, 'k--', 'fc = 1kHz');
+
+subplot(3,2,4);
+plot(f_axis, phase_rect, 'b', 'LineWidth', 1.2);
+grid on;
+title('Rectangular — Phase Response');
+xlabel('Frequency (Hz)'); ylabel('Phase (Degrees)');
+xlim([0 Fs/2]);
+
+subplot(3,2,5);
+plot(t*1000, x_test, 'k--', 'LineWidth', 1); hold on;
+plot(t_filtered*1000, y_rect, 'b', 'LineWidth', 1.5);
+grid on;
+title('Rectangular — Filtered Output');
+xlabel('Time (ms)'); ylabel('Amplitude');
+xlim([0 50]);
+legend('Original', 'Filtered');
+
+subplot(3,2,6);
+axis off;
+text(0.1, 0.7,  'Rectangular Window',         'FontSize', 13, 'FontWeight', 'bold', 'Color', 'b');
+text(0.1, 0.55, 'Peak Sidelobe:   -13 dB',    'FontSize', 11);
+text(0.1, 0.42, 'Min Stopband:    21 dB',     'FontSize', 11);
+text(0.1, 0.29, 'Transition Width: 4.4\pi/N', 'FontSize', 11);
+text(0.1, 0.16, 'Gibbs Effect:    ~9% overshoot', 'FontSize', 11);
+
+
+%   FIGURE 2 — Hamming Window (all plots)
+figure('Name', 'Hamming Window', 'Position', [100, 80, 900, 700]);
+
+subplot(3,2,1);
+plot(n, w_hamm, 'r', 'LineWidth', 1.5);
+grid on;
+title('Hamming — Window Shape');
+xlabel('Sample n'); ylabel('Amplitude');
+ylim([0 1.2]);
+
+subplot(3,2,2);
+stem(n, h_hamm, 'r', 'LineWidth', 1.2, 'MarkerSize', 4);
+grid on;
+title('Hamming — Impulse Response h[n]');
+xlabel('Sample n'); ylabel('Amplitude');
+
+subplot(3,2,3);
+plot(f_axis, mag_hamm, 'r', 'LineWidth', 1.5);
+grid on;
+title('Hamming — Magnitude Response');
+xlabel('Frequency (Hz)'); ylabel('Magnitude (dB)');
+xlim([0 Fs/2]); ylim([-80 5]);
+xline(fc, 'k--', 'fc = 1kHz');
+
+subplot(3,2,4);
+plot(f_axis, phase_hamm, 'r', 'LineWidth', 1.2);
+grid on;
+title('Hamming — Phase Response');
+xlabel('Frequency (Hz)'); ylabel('Phase (Degrees)');
+xlim([0 Fs/2]);
+
+subplot(3,2,5);
+plot(t*1000, x_test, 'k--', 'LineWidth', 1); hold on;
+plot(t_filtered*1000, y_hamm, 'r', 'LineWidth', 1.5);
+grid on;
+title('Hamming — Filtered Output');
+xlabel('Time (ms)'); ylabel('Amplitude');
+xlim([0 50]);
+legend('Original', 'Filtered');
+
+subplot(3,2,6);
+axis off;
+text(0.1, 0.7,  'Hamming Window',           'FontSize', 13, 'FontWeight', 'bold', 'Color', 'r');
+text(0.1, 0.55, 'Peak Sidelobe:   -43 dB',  'FontSize', 11);
+text(0.1, 0.42, 'Min Stopband:    53 dB',   'FontSize', 11);
+text(0.1, 0.29, 'Transition Width: 8\pi/N', 'FontSize', 11);
+text(0.1, 0.16, 'Gibbs Effect:    Minimal',  'FontSize', 11);
+
+
+%   FIGURE 3 — Kaiser Window (all plots)
+
+figure('Name', 'Kaiser Window', 'Position', [150, 110, 900, 700]);
+
+subplot(3,2,1);
+plot(n, w_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.5);
+grid on;
+title('Kaiser (\beta=4) — Window Shape');
+xlabel('Sample n'); ylabel('Amplitude');
+ylim([0 1.2]);
+
+subplot(3,2,2);
+stem(n, h_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.2, 'MarkerSize', 4);
+grid on;
+title('Kaiser (\beta=4) — Impulse Response h[n]');
+xlabel('Sample n'); ylabel('Amplitude');
+
+subplot(3,2,3);
+plot(f_axis, mag_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.5);
+grid on;
+title('Kaiser (\beta=4) — Magnitude Response');
+xlabel('Frequency (Hz)'); ylabel('Magnitude (dB)');
+xlim([0 Fs/2]); ylim([-80 5]);
+xline(fc, 'k--', 'fc = 1kHz');
+
+subplot(3,2,4);
+plot(f_axis, phase_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.2);
+grid on;
+title('Kaiser (\beta=4) — Phase Response');
+xlabel('Frequency (Hz)'); ylabel('Phase (Degrees)');
+xlim([0 Fs/2]);
+
+subplot(3,2,5);
+plot(t*1000, x_test, 'k--', 'LineWidth', 1); hold on;
+plot(t_filtered*1000, y_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.5);
+grid on;
+title('Kaiser (\beta=4) — Filtered Output');
+xlabel('Time (ms)'); ylabel('Amplitude');
+xlim([0 50]);
+legend('Original', 'Filtered');
+
+subplot(3,2,6);
+axis off;
+text(0.1, 0.7,  'Kaiser Window (\beta=4)',       'FontSize', 13, 'FontWeight', 'bold', 'Color', [0.1 0.6 0.1]);
+text(0.1, 0.55, 'Peak Sidelobe:   -35 dB',       'FontSize', 11);
+text(0.1, 0.42, 'Min Stopband:    40 dB',        'FontSize', 11);
+text(0.1, 0.29, 'Transition Width: 7\pi/N',      'FontSize', 11);
+text(0.1, 0.16, 'Adjustable via \beta parameter', 'FontSize', 11);
+
+%   FIGURE 4 — Combined Comparison
+
+figure('Name', 'All Filters — Combined Comparison', 'Position', [200, 50, 1000, 750]);
+
+subplot(2,2,1);
+plot(f_axis, mag_rect, 'b',                   'LineWidth', 1.8); hold on;
+plot(f_axis, mag_hamm, 'r',                   'LineWidth', 1.8);
+plot(f_axis, mag_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.8);
+grid on;
+title('Magnitude Response Comparison');
+xlabel('Frequency (Hz)'); ylabel('Magnitude (dB)');
+xlim([0 Fs/2]); ylim([-80 5]);
+xline(fc, 'k--', 'fc');
+legend('Rectangular', 'Hamming', 'Kaiser (\beta=4)', 'Location', 'northeast');
+
+subplot(2,2,2);
+plot(f_axis, phase_rect, 'b',                   'LineWidth', 1.5); hold on;
+plot(f_axis, phase_hamm, 'r',                   'LineWidth', 1.5);
+plot(f_axis, phase_kais, 'Color', [0.1 0.6 0.1], 'LineWidth', 1.5);
+grid on;
+title('Phase Response Comparison');
+xlabel('Frequency (Hz)'); ylabel('Phase (Degrees)');
+xlim([0 Fs/2]);
+legend('Rectangular', 'Hamming', 'Kaiser', 'Location', 'northeast');
+
+subplot(2,2,3);
+plot(n, h_rect, 'b-o',                          'LineWidth', 1.2, 'MarkerSize', 3); hold on;
+plot(n, h_hamm, 'r-s',                          'LineWidth', 1.2, 'MarkerSize', 3);
+plot(n, h_kais, 'Color', [0.1 0.6 0.1], 'Marker', '^', 'LineWidth', 1.2, 'MarkerSize', 3);
+grid on;
+title('Impulse Response h[n] Comparison');
+xlabel('Sample n'); ylabel('Amplitude');
+legend('Rectangular', 'Hamming', 'Kaiser', 'Location', 'northeast');
+
+subplot(2,2,4);
+plot(t*1000,          x_test, 'k--',                    'LineWidth', 1.0); hold on;
+plot(t_filtered*1000, y_rect, 'b',                      'LineWidth', 1.5);
+plot(t_filtered*1000, y_hamm, 'r',                      'LineWidth', 1.5);
+plot(t_filtered*1000, y_kais, 'Color', [0.1 0.6 0.1],   'LineWidth', 1.5);
+grid on;
+title('Filtered Output Comparison (200 Hz pass, 2500 Hz stop)');
+xlabel('Time (ms)'); ylabel('Amplitude');
+xlim([0 50]);
+legend('Original', 'Rectangular', 'Hamming', 'Kaiser', 'Location', 'northeast');
+
+**************************EXP 7 -> Passing noisy sinusoid through FIR filter and analyze PSD**************
+clc;
+clear;
+close all;
+
+
+A = 1;
+f0 = 127e3;
+phi = 3*pi/180;
+Fs = 2450e3;
+N = 256;
+SNR_dB = 10;
+
+n = 0:N-1;
+t = n/Fs;
+
+x = A*sin(2*pi*f0*t + phi);
+
+
+
+signal_power = sum(x.^2)/N;
+noise_power  = signal_power/(10^(SNR_dB/10));
+noise_std    = sqrt(noise_power);
+
+rng(1);
+noise = zeros(1,N);
+
+for i = 1:2:N-1
+    u1 = rand;
+    u2 = rand;
+    z1 = sqrt(-2*log(u1))*cos(2*pi*u2);
+    z2 = sqrt(-2*log(u1))*sin(2*pi*u2);
+    noise(i)   = noise_std*z1;
+    noise(i+1) = noise_std*z2;
+end
+
+x_noisy = x + noise;
+
+% 3. FILTER DESIGN (same method as Exp 6, re-designed for this Fs)
+
+fc   = 200e3;      % cutoff (Hz)
+Nf   = 101;        % filter length
+beta = 4;          % Kaiser beta
+
+wc    = 2*pi*(fc/Fs);
+alpha = (Nf-1)/2;
+nf    = 0:Nf-1;
+
+% Ideal impulse response
+hd = zeros(1,Nf);
+for i = 1:Nf
+    if nf(i) == alpha
+        hd(i) = wc/pi;
+    else
+        hd(i) = sin(wc*(nf(i)-alpha))/(pi*(nf(i)-alpha));
+    end
+end
+
+% Windows
+w_rect = rectwin(Nf).';
+w_hamm = hamming(Nf).';
+w_kais = kaiser(Nf, beta).';
+
+h_rect = hd .* w_rect;
+h_hamm = hd .* w_hamm;
+h_kais = hd .* w_kais;
+
+% 4. FREQUENCY RESPONSES (built-in freqz)
+
+num_points = 1024;
+[H_rect, w_axis] = freqz(h_rect, 1, num_points);
+[H_hamm, ~]      = freqz(h_hamm, 1, num_points);
+[H_kais, ~]      = freqz(h_kais, 1, num_points);
+
+mag_rect = 20*log10(abs(H_rect) + eps);
+mag_hamm = 20*log10(abs(H_hamm) + eps);
+mag_kais = 20*log10(abs(H_kais) + eps);
+f_axis   = (w_axis/pi)*(Fs/2);
+
+% 5. FILTER THE NOISY SIGNAL (built-in conv)
+
+y_rect_full = conv(x_noisy, h_rect);
+y_hamm_full = conv(x_noisy, h_hamm);
+y_kais_full = conv(x_noisy, h_kais);
+
+% Remove filter delay D = (Nf-1)/2
+D = (Nf-1)/2;
+
+y_rect = y_rect_full(D+1 : D+N);
+y_hamm = y_hamm_full(D+1 : D+N);
+y_kais = y_kais_full(D+1 : D+N);
+
+% 6. PSD (built-in xcorr + fft + fftshift)
+
+Nfft = 1024;   % power of 2, >= 2*N-1 = 511
+
+[P_noisy, f] = local_psd(x_noisy, Fs, Nfft);
+[P_rect, ~]  = local_psd(y_rect,  Fs, Nfft);
+[P_hamm, ~]  = local_psd(y_hamm,  Fs, Nfft);
+[P_kais, ~]  = local_psd(y_kais,  Fs, Nfft);
+
+% dB scale
+PdB_noisy = 10*log10(P_noisy + 1e-12);
+PdB_rect  = 10*log10(P_rect  + 1e-12);
+PdB_hamm  = 10*log10(P_hamm  + 1e-12);
+PdB_kais  = 10*log10(P_kais  + 1e-12);
+
+% 7. NUMERICAL ANALYSIS
+
+% Steady-state samples only (no edge transients)
+idx = (D+1):(N-D);
+
+E_sig = sum(x(idx).^2);
+
+snr_in   = 10*log10( E_sig / sum((x_noisy(idx)-x(idx)).^2) );
+snr_rect = 10*log10( E_sig / sum((y_rect(idx)-x(idx)).^2) );
+snr_hamm = 10*log10( E_sig / sum((y_hamm(idx)-x(idx)).^2) );
+snr_kais = 10*log10( E_sig / sum((y_kais(idx)-x(idx)).^2) );
+
+% Average PSD in stopband region |f| > 400 kHz (noise floor)
+floor_noisy = mean(P_noisy(abs(f) > 400e3));
+floor_rect  = mean(P_rect(abs(f)  > 400e3));
+floor_hamm  = mean(P_hamm(abs(f)  > 400e3));
+floor_kais  = mean(P_kais(abs(f)  > 400e3));
+
+red_rect = 10*log10(floor_noisy/floor_rect);
+red_hamm = 10*log10(floor_noisy/floor_hamm);
+red_kais = 10*log10(floor_noisy/floor_kais);
+
+% 8. PLOTS
+
+col_rect = 'b';
+col_hamm = 'r';
+col_kais = [0.1 0.6 0.1];
+
+% ---- Figure 1: time domain ----
+figure('Name','Time Domain','Position',[50 50 900 750]);
+
+subplot(4,1,1);
+plot(t*1e6, x, 'k', 'LineWidth', 1.3); hold on;
+plot(t*1e6, x_noisy, 'Color', [0.6 0.6 0.6], 'LineWidth', 1);
+grid on; xlim([0 30]);
+xlabel('Time (\mus)'); ylabel('Amplitude');
+title(['Original and Noisy Signal, SNR = ', num2str(SNR_dB), ' dB']);
+legend('Original', 'Noisy');
+
+subplot(4,1,2);
+plot(t*1e6, x, 'k--', 'LineWidth', 1); hold on;
+plot(t*1e6, y_rect, col_rect, 'LineWidth', 1.5);
+grid on; xlim([0 30]);
+xlabel('Time (\mus)'); ylabel('Amplitude');
+title('Filtered Output - Rectangular');
+legend('Original', 'Filtered');
+
+subplot(4,1,3);
+plot(t*1e6, x, 'k--', 'LineWidth', 1); hold on;
+plot(t*1e6, y_hamm, col_hamm, 'LineWidth', 1.5);
+grid on; xlim([0 30]);
+xlabel('Time (\mus)'); ylabel('Amplitude');
+title('Filtered Output - Hamming');
+legend('Original', 'Filtered');
+
+subplot(4,1,4);
+plot(t*1e6, x, 'k--', 'LineWidth', 1); hold on;
+plot(t*1e6, y_kais, 'Color', col_kais, 'LineWidth', 1.5);
+grid on; xlim([0 30]);
+xlabel('Time (\mus)'); ylabel('Amplitude');
+title('Filtered Output - Kaiser (\beta = 4)');
+legend('Original', 'Filtered');
+
+% ---- Figure 2: filter magnitude responses ----
+figure('Name','Filter Responses','Position',[100 80 800 450]);
+
+plot(f_axis/1e3, mag_rect, col_rect, 'LineWidth', 1.6); hold on;
+plot(f_axis/1e3, mag_hamm, col_hamm, 'LineWidth', 1.6);
+plot(f_axis/1e3, mag_kais, 'Color', col_kais, 'LineWidth', 1.6);
+plot([fc fc]/1e3, [-100 5], 'k--', 'LineWidth', 1);
+plot([f0 f0]/1e3, [-100 5], 'm--', 'LineWidth', 1);
+grid on;
+xlabel('Frequency (kHz)'); ylabel('Magnitude (dB)');
+title('Low-Pass FIR Filters - Magnitude Response');
+xlim([0 Fs/2/1e3]); ylim([-100 5]);
+legend('Rectangular', 'Hamming', 'Kaiser (\beta=4)', 'f_c = 200 kHz', 'f_0 = 127 kHz', 'Location', 'northeast');
+
+% ---- Figure 3: PSD before and after (subplots) ----
+figure('Name','PSD Before and After','Position',[150 50 1000 750]);
+
+subplot(2,2,1);
+plot(f/1e3, PdB_noisy, 'k', 'LineWidth', 1.3);
+grid on; xlim([-Fs/2/1e3 Fs/2/1e3]); ylim([-100 -20]);
+xlabel('Frequency (kHz)'); ylabel('PSD (dB)');
+title('PSD of Noisy Signal (Before Filtering)');
+
+subplot(2,2,2);
+plot(f/1e3, PdB_rect, col_rect, 'LineWidth', 1.3);
+grid on; xlim([-Fs/2/1e3 Fs/2/1e3]); ylim([-100 -20]);
+xlabel('Frequency (kHz)'); ylabel('PSD (dB)');
+title('PSD After Rectangular Filter');
+
+subplot(2,2,3);
+plot(f/1e3, PdB_hamm, col_hamm, 'LineWidth', 1.3);
+grid on; xlim([-Fs/2/1e3 Fs/2/1e3]); ylim([-100 -20]);
+xlabel('Frequency (kHz)'); ylabel('PSD (dB)');
+title('PSD After Hamming Filter');
+
+subplot(2,2,4);
+plot(f/1e3, PdB_kais, 'Color', col_kais, 'LineWidth', 1.3);
+grid on; xlim([-Fs/2/1e3 Fs/2/1e3]); ylim([-100 -20]);
+xlabel('Frequency (kHz)'); ylabel('PSD (dB)');
+title('PSD After Kaiser Filter');
+
+% ---- Figure 4: PSD overlay ----
+figure('Name','PSD Overlay','Position',[200 80 900 500]);
+
+plot(f/1e3, PdB_noisy, 'Color', [0.7 0.7 0.7], 'LineWidth', 1.5); hold on;
+plot(f/1e3, PdB_rect, col_rect, 'LineWidth', 1.2);
+plot(f/1e3, PdB_hamm, col_hamm, 'LineWidth', 1.2);
+plot(f/1e3, PdB_kais, 'Color', col_kais, 'LineWidth', 1.2);
+grid on;
+xlabel('Frequency (kHz)'); ylabel('PSD (dB)');
+title('PSD Comparison: Noisy vs Filtered Signals');
+xlim([0 Fs/2/1e3]); ylim([-100 -20]);
+legend('Noisy', 'Rectangular', 'Hamming', 'Kaiser', 'Location', 'northeast');
+
+% ---- Figure 5: zoom around the signal ----
+figure('Name','PSD Zoom','Position',[250 100 900 500]);
+
+plot(f/1e3, PdB_noisy, 'Color', [0.7 0.7 0.7], 'LineWidth', 1.5); hold on;
+plot(f/1e3, PdB_rect, col_rect, 'LineWidth', 1.2);
+plot(f/1e3, PdB_hamm, col_hamm, 'LineWidth', 1.2);
+plot(f/1e3, PdB_kais, 'Color', col_kais, 'LineWidth', 1.2);
+grid on;
+xlabel('Frequency (kHz)'); ylabel('PSD (dB)');
+title('PSD Zoom Around Signal Frequency');
+xlim([0 600]); ylim([-100 -20]);
+legend('Noisy', 'Rectangular', 'Hamming', 'Kaiser', 'Location', 'northeast');
+
+% 9. DISPLAY RESULTS
+
+fprintf('\n=====================================================\n');
+fprintf('              EXPERIMENT 7 RESULTS\n');
+fprintf('=====================================================\n');
+fprintf('Fs = %.0f kHz | f0 = %.0f kHz | Input SNR = %.1f dB\n', Fs/1e3, f0/1e3, SNR_dB);
+fprintf('Filter: Nf = %d, fc = %.0f kHz, Kaiser beta = %g\n', Nf, fc/1e3, beta);
+fprintf('-----------------------------------------------------\n');
+fprintf('%-14s %14s %22s\n', 'Filter', 'Output SNR(dB)', 'Noise-floor drop (dB)');
+fprintf('%-14s %14.2f %22s\n', 'None (noisy)', snr_in, '-');
+fprintf('%-14s %14.2f %22.2f\n', 'Rectangular', snr_rect, red_rect);
+fprintf('%-14s %14.2f %22.2f\n', 'Hamming', snr_hamm, red_hamm);
+fprintf('%-14s %14.2f %22.2f\n', 'Kaiser', snr_kais, red_kais);
+fprintf('=====================================================\n');
+
+% =========================================================
+% LOCAL PSD HELPER (uses built-in xcorr, fft, fftshift)
+% =========================================================
+
+function [P, f] = local_psd(sig, Fs, Nfft)
+    r = xcorr(sig, 'biased');
+    X = fft(r, Nfft);
+    P = fftshift(abs(X)) / Fs;
+    f = (-Nfft/2 : Nfft/2 - 1) * (Fs / Nfft);
+end
+
+**********************EXP 8 ->interpolation, decimation, and rational sampling-rate conversion************
+clc;
+clear;
+close all;
+set(0, 'DefaultFigureWindowStyle', 'normal');
+
+% PARAMETERS
+f0 = 300;
+Fs = 800;
+L = 3;
+M = 2;
+T = 1;
+Fs_up = Fs * L;
+Fs_down = Fs / M;
+Fs_out = Fs * L / M;
+Fc_AI = 350;
+Fc_AA = 180;
+Nf = 120;
+
+t = 0:1/Fs:T-1/Fs;
+x = sin(2*pi*f0*t);
+N = length(x);
+X = fftshift(fft(x)) / N;
+f = (-N/2:N/2-1) * Fs / N;
+
+% FIGURE 1: INTERPOLATION
+xu = upsample(x, L);
+t_up = (0:length(xu)-1) / Fs_up * 1000;
+bAI = fir1(Nf, Fc_AI / (Fs_up/2));
+y_int = L * filtfilt(bAI, 1, xu);
+
+N = length(xu);
+XU = fftshift(fft(xu)) / N;
+fu = (-N/2:N/2-1) * Fs_up / N;
+
+N = length(y_int);
+YI = fftshift(fft(y_int)) / N;
+fi = (-N/2:N/2-1) * Fs_up / N;
+
+[H_AI, F_AI] = freqz(bAI, 1, 4096, 'whole', Fs_up);
+H_AI = fftshift(H_AI);
+F_AI = F_AI - Fs_up/2;
+
+figure(1);
+set(gcf, 'Color', 'w', 'Position', [40 40 1450 900]);
+tl = tiledlayout(2, 3, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl, 'INTERPOLATION | L = 3', 'FontSize', 10, 'FontWeight', 'bold');
+
+nexttile;
+stem(t*1000, x, 'k', 'MarkerSize', 2);
+grid on;
+xlabel('Time (ms)');
+ylabel('Amplitude');
+title('Original Signal (Fs = 800 Hz)', 'FontSize', 8);
+xlim([0 30]);
+ylim([-1.1 1.1]);
+
+nexttile;
+plot(f, abs(X), 'b');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('|X(f)|');
+title('Original Spectrum (+/-300 Hz)', 'FontSize', 8);
+xlim([-600 600]);
+
+nexttile;
+stem(t_up, xu, 'm', 'MarkerSize', 2);
+grid on;
+xlabel('Time (ms)');
+ylabel('Amplitude');
+title('Upsampled Signal (Fs = 2400 Hz)', 'FontSize', 8);
+xlim([0 30]);
+ylim([-1.1 1.1]);
+
+nexttile;
+plot(fu, abs(XU), 'm');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('|Xu(f)|');
+title('Upsampled Spectrum: Images Present', 'FontSize', 8);
+xlim([-1200 1200]);
+
+nexttile;
+plot(F_AI, abs(H_AI), 'r');
+hold on;
+xline(Fc_AI, 'k--');
+xline(-Fc_AI, 'k--');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('|H_{AI}(f)|');
+title('Anti-Imaging Filter (Cutoff = 350 Hz)', 'FontSize', 8);
+xlim([-1200 1200]);
+ylim([-0.05 1.1]);
+
+nexttile;
+plot(fi, abs(YI), 'g');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('|Y(f)|');
+title('Interpolated Output Spectrum', 'FontSize', 8);
+xlim([-600 600]);
+drawnow;
+
+% FIGURE 2: DECIMATION
+bAA = fir1(Nf, Fc_AA / (Fs/2));
+x_AA = filtfilt(bAA, 1, x);
+y_dec_noAA = downsample(x, M);
+y_dec_AA = downsample(x_AA, M);
+t_dec = (0:length(y_dec_AA)-1) / Fs_down * 1000;
+
+N = length(y_dec_noAA);
+Y_noAA = fftshift(fft(y_dec_noAA)) / N;
+f_noAA = (-N/2:N/2-1) * Fs_down / N;
+
+N = length(y_dec_AA);
+Y_AA = fftshift(fft(y_dec_AA)) / N;
+f_AA = (-N/2:N/2-1) * Fs_down / N;
+
+[H_AA, F_AA] = freqz(bAA, 1, 8192, 'whole', Fs);
+H_AA = fftshift(H_AA);
+F_AA = F_AA - Fs/2;
+
+figure(2);
+set(gcf, 'Color', 'w', 'Position', [40 40 1450 900]);
+tl = tiledlayout(2, 3, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl, 'DECIMATION | M = 2', 'FontSize', 10, 'FontWeight', 'bold');
+
+nexttile;
+stem(t*1000, x, 'k', 'MarkerSize', 2);
+grid on;
+xlabel('Time (ms)');
+ylabel('Amplitude');
+title('Original Signal (Fs = 800 Hz)', 'FontSize', 8);
+xlim([0 30]);
+ylim([-1.1 1.1]);
+
+nexttile;
+plot(f, abs(X), 'b');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('|X(f)|');
+title('Original Spectrum (+/-300 Hz)', 'FontSize', 8);
+xlim([-600 600]);
+
+nexttile;
+plot(F_AA, abs(H_AA), 'r');
+hold on;
+xline(-Fc_AA, 'k--');
+xline(Fc_AA, 'k--');
+xline(-Fs_down/2, 'b:');
+xline(Fs_down/2, 'b:');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('|H_{AA}(f)|');
+title('Anti-Aliasing Filter (Cutoff = 180 Hz)', 'FontSize', 8);
+xlim([-300 300]);
+ylim([-0.05 1.1]);
+
+nexttile;
+stem((0:length(y_dec_noAA)-1)/Fs_down*1000, y_dec_noAA, 'k', 'MarkerSize', 2);
+hold on;
+stem(t_dec, y_dec_AA, 'm', 'MarkerSize', 2);
+grid on;
+xlabel('Time (ms)');
+ylabel('Amplitude');
+title('Downsampled Signals (Fs = 400 Hz)', 'FontSize', 8);
+xlim([0 30]);
+ylim([-1.1 1.1]);
+legend('Without AA', 'With AA', 'Location', 'southoutside');
+
+nexttile;
+plot(f_noAA, abs(Y_noAA), 'k');
+hold on;
+plot(f_AA, abs(Y_AA), 'm');
+grid on;
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+title('Spectrum After Decimation', 'FontSize', 8);
+xlim([-200 200]);
+legend('Without AA', 'With AA', 'Location', 'northoutside');
+
+nexttile;
+axis off;
+text(0.04, 0.85, 'ANTI-ALIASING FILTER', 'Units', 'normalized', 'FontSize', 9, 'FontWeight', 'bold', 'Color', 'r');
+text(0.04, 0.68, {'Cutoff = 180 Hz'; 'New Nyquist = 200 Hz'}, 'Units', 'normalized', 'FontSize', 8);
+text(0.04, 0.42, 'Without AA: 300 Hz aliases to 100 Hz', 'Units', 'normalized', 'FontSize', 8);
+text(0.04, 0.22, 'With AA: 300 Hz is suppressed', 'Units', 'normalized', 'FontSize', 9, 'Color', 'm');
+drawnow;
+
+% FIGURE 3: CASE (A) - WITHOUT FILTERS
+xu_A = upsample(x, L);
+t_up_A = (0:length(xu_A)-1) / Fs_up * 1000;
+N = length(xu_A);
+XU_A = fftshift(fft(xu_A)) / N;
+fu_A = (-N/2:N/2-1) * Fs_up / N;
+
+y_A = downsample(xu_A, M);
+t_out_A = (0:length(y_A)-1) / Fs_out * 1000;
+N = length(y_A);
+YA = fftshift(fft(y_A)) / N;
+fout_A = (-N/2:N/2-1) * Fs_out / N;
+
+figure(3);
+set(gcf, 'Color', 'w', 'Position', [40 40 1450 900]);
+tl = tiledlayout(3, 2, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl, 'CASE A: UPSAMPLE -> DOWNSAMPLE (NO FILTERS)', 'FontSize', 10, 'FontWeight', 'bold');
+
+nexttile;
+stem(t*1000, x, 'b', 'MarkerSize', 2);
+grid on;
+title('Original Signal (Fs = 800 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(f, abs(X), 'b');
+grid on;
+title('Original Spectrum (+/-300 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+
+nexttile;
+stem(t_up_A, xu_A, 'm', 'MarkerSize', 2);
+grid on;
+title('After Upsampling (Fs = 2400 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(fu_A, abs(XU_A), 'm');
+grid on;
+title('Upsampled Spectrum: Images Present', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-1200 1200]);
+
+nexttile;
+stem(t_out_A, y_A, 'r', 'MarkerSize', 2);
+grid on;
+title('After Downsampling (Fs = 1200 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(fout_A, abs(YA), 'r');
+grid on;
+title('Final Spectrum (Fs = 1200 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+drawnow;
+
+% FIGURE 4: CASE (B) - WITHOUT FILTERS
+x_down_B = downsample(x, M);
+t_down_B = (0:length(x_down_B)-1) / Fs_down * 1000;
+N = length(x_down_B);
+XD_B = fftshift(fft(x_down_B)) / N;
+fd_B = (-N/2:N/2-1) * Fs_down / N;
+
+x_up_B = upsample(x_down_B, L);
+t_up_B = (0:length(x_up_B)-1) / Fs_out * 1000;
+N = length(x_up_B);
+XU_B = fftshift(fft(x_up_B)) / N;
+fu_B = (-N/2:N/2-1) * Fs_out / N;
+
+figure(4);
+set(gcf, 'Color', 'w', 'Position', [40 40 1450 900]);
+tl = tiledlayout(3, 2, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl, 'CASE B: DOWNSAMPLE -> UPSAMPLE (NO FILTERS)', 'FontSize', 10, 'FontWeight', 'bold');
+
+nexttile;
+stem(t*1000, x, 'b', 'MarkerSize', 2);
+grid on;
+title('Original Signal (Fs = 800 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(f, abs(X), 'b');
+grid on;
+title('Original Spectrum (+/-300 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+
+nexttile;
+stem(t_down_B, x_down_B, 'r', 'MarkerSize', 2);
+grid on;
+title('After Downsampling (Fs = 400 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(fd_B, abs(XD_B), 'r');
+grid on;
+title('Downsampled Spectrum (Aliasing to 100 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-200 200]);
+
+nexttile;
+stem(t_up_B, x_up_B, 'm', 'MarkerSize', 2);
+grid on;
+title('After Upsampling (Fs = 1200 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(fu_B, abs(XU_B), 'm');
+grid on;
+title('Final Spectrum (Images Present)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+drawnow;
+
+% FIGURE 5: CASE A - WITH ANTI-IMAGING FILTER
+bAI_A = fir1(Nf, Fc_AI / (Fs_up/2));
+xu_A_f = L * filtfilt(bAI_A, 1, xu_A);
+N = length(xu_A_f);
+XU_AF = fftshift(fft(xu_A_f)) / N;
+fu_AF = (-N/2:N/2-1) * Fs_up / N;
+
+y_A_f = downsample(xu_A_f, M);
+t_A_f = (0:length(y_A_f)-1) / Fs_out * 1000;
+N = length(y_A_f);
+YAF = fftshift(fft(y_A_f)) / N;
+fAF = (-N/2:N/2-1) * Fs_out / N;
+
+figure(5);
+set(gcf, 'Color', 'w', 'Position', [40 40 1450 900]);
+tl = tiledlayout(3, 2, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl, 'CASE A: UPSAMPLE -> AI FILTER -> DOWNSAMPLE', 'FontSize', 10, 'FontWeight', 'bold');
+
+nexttile;
+stem(t*1000, x, 'b', 'MarkerSize', 2);
+grid on;
+title('Original Signal (Fs = 800 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(f, abs(X), 'b');
+grid on;
+title('Original Spectrum (+/-300 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+
+nexttile;
+plot(fu_AF, abs(XU_AF), 'm');
+grid on;
+title('After Upsampling + AI Filter (Fs = 2400 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-1200 1200]);
+
+nexttile;
+plot(F_AI, abs(H_AI), 'r');
+grid on;
+title('Anti-Imaging Filter Response (Cutoff = 350 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('|H_{AI}(f)|');
+xlim([-1200 1200]);
+
+nexttile;
+stem(t_A_f, y_A_f, 'r', 'MarkerSize', 2);
+grid on;
+title('Filtered Output (Fs = 1200 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(fAF, abs(YAF), 'r');
+grid on;
+title('Final Spectrum (300 Hz Preserved)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+drawnow;
+
+% FIGURE 6: CASE B - WITH ANTI-ALIASING FILTER
+bAA_B = fir1(Nf, Fc_AA / (Fs/2));
+x_AA_B = filtfilt(bAA_B, 1, x);
+x_down_B_f = downsample(x_AA_B, M);
+t_down_B_f = (0:length(x_down_B_f)-1) / Fs_down * 1000;
+N = length(x_down_B_f);
+XDBF = fftshift(fft(x_down_B_f)) / N;
+fdbf = (-N/2:N/2-1) * Fs_down / N;
+
+y_B_f = upsample(x_down_B_f, L);
+t_B_f = (0:length(y_B_f)-1) / Fs_out * 1000;
+N = length(y_B_f);
+YBF = fftshift(fft(y_B_f)) / N;
+fBF = (-N/2:N/2-1) * Fs_out / N;
+
+figure(6);
+set(gcf, 'Color', 'w', 'Position', [40 40 1450 900]);
+tl = tiledlayout(3, 2, 'TileSpacing', 'loose', 'Padding', 'loose');
+title(tl, 'CASE B: AA FILTER -> DOWNSAMPLE -> UPSAMPLE', 'FontSize', 10, 'FontWeight', 'bold');
+
+nexttile;
+stem(t*1000, x, 'b', 'MarkerSize', 2);
+grid on;
+title('Original Signal (Fs = 800 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+
+nexttile;
+plot(f, abs(X), 'b');
+grid on;
+title('Original Spectrum (+/-300 Hz)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+
+nexttile;
+stem(t_down_B_f, x_down_B_f, 'k', 'MarkerSize', 2);
+grid on;
+title('After AA Filter + Downsampling (Fs = 400 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+ylim([-1 1]);
+
+nexttile;
+plot(fdbf, abs(XDBF), 'r', 'LineWidth', 1);
+grid on;
+title('Spectrum After AA + Downsampling (300 Hz Suppressed)', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-200 200]);
+ylim([0 1]);
+
+nexttile;
+stem(t_B_f, y_B_f, 'm', 'MarkerSize', 2);
+grid on;
+title('Final Signal After Upsampling (Fs = 1200 Hz)', 'FontSize', 8);
+xlabel('Time (ms)');
+ylabel('Amplitude');
+xlim([0 30]);
+ylim([-1 1]);
+
+nexttile;
+plot(fBF, abs(YBF), 'm', 'LineWidth', 1);
+grid on;
+title('Final Spectrum After Upsampling', 'FontSize', 8);
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+xlim([-600 600]);
+ylim([0 1]);
+drawnow;
+
